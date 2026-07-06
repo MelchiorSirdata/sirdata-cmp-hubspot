@@ -23,23 +23,45 @@
   <script type="text/javascript" id="hs-script-loader" async defer
           src="//js-eu1.hs-scripts.com/148843251.js"></script>
 
-  <!-- 2. Tag Sirdata CMP (démo) : bandeau + remontée du consentement via l'API identify -->
+  <!-- 2. Tag Sirdata CMP (démo) : bandeau + remontée du consentement via l'API
+       Forms de HubSpot (soumission non authentifiée, quasi temps réel, sans backend) -->
   <script>
   (function () {
+    var PORTAL_ID = "148843251";
+    var FORM_GUID = "6a2f856c-e4f4-4fab-a010-f7e3ea1e86a9"; // « Sirdata - Consentement tracking (technique) »
+    var SUBMIT_URL = "https://api-eu1.hsforms.com/submissions/v3/integration/submit/" +
+      PORTAL_ID + "/" + FORM_GUID;
+
     function pushConsent(email, consent, statusEl) {
-      var _hsq = (window._hsq = window._hsq || []);
-      _hsq.push(["identify", {
-        email: email,
-        sirdata_tracking_consent: consent,               // granted / denied
-        sirdata_consent_timestamp: Date.now(),           // datetime (ms epoch)
-        sirdata_consent_source: "demo-banner (tag JS, sans backend)",
-        sirdata_consent_proof_id: "proof_" + ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,
-          function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); })
-      }]);
-      // identify est appliqué lors du prochain événement : on en déclenche un
-      _hsq.push(["trackPageView"]);
-      statusEl.textContent = "✅ Consentement « " + consent + " » envoyé pour " + email +
-        " — vérifie le contact dans HubSpot d'ici ~1 min.";
+      var proofId = "proof_" + ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,
+        function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); });
+      // Le cookie hubspotutk lie la soumission à l'historique analytics du visiteur
+      var utk = (document.cookie.match(/(?:^|;\s*)hubspotutk=([^;]*)/) || [])[1];
+      var payload = {
+        fields: [
+          { objectTypeId: "0-1", name: "email", value: email },
+          { objectTypeId: "0-1", name: "sirdata_tracking_consent", value: consent },
+          { objectTypeId: "0-1", name: "sirdata_consent_source", value: "demo-banner (tag JS, sans backend)" },
+          { objectTypeId: "0-1", name: "sirdata_consent_proof_id", value: proofId }
+        ],
+        context: {
+          pageUri: location.href,
+          pageName: document.title,
+          hutk: utk
+        }
+      };
+      fetch(SUBMIT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).then(function (r) {
+        if (r.ok) {
+          statusEl.textContent = "✅ Consentement « " + consent + " » soumis pour " + email +
+            " (preuve : " + proofId + ") — visible sur le contact HubSpot en quelques secondes.";
+        } else {
+          return r.text().then(function (t) { statusEl.textContent = "❌ HTTP " + r.status + " : " + t; });
+        }
+      }).catch(function (e) { statusEl.textContent = "❌ " + e; });
     }
 
     var el = document.createElement("div");
