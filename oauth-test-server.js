@@ -154,6 +154,53 @@ http
       );
     }
 
+    if (url.pathname === "/stats") {
+      // Endpoint consommé par l'app page HubSpot (hubspot.fetch) — compte les
+      // contacts par statut de consentement via l'API CRM Search.
+      try {
+        const saved = JSON.parse(require("fs").readFileSync(__dirname + "/.tokens.json", "utf8"));
+        const params = new URLSearchParams({
+          grant_type: "refresh_token",
+          client_id: CLIENT_ID,
+          client_secret: CLIENT_SECRET,
+          refresh_token: saved.refresh_token,
+        });
+        const tk = await fetch(`${API}/oauth/v1/token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params,
+        });
+        if (!tk.ok) throw new Error(`refresh: HTTP ${tk.status}`);
+        const token = (await tk.json()).access_token;
+
+        const count = async (filters) => {
+          const r = await hubspot("/crm/v3/objects/contacts/search", "POST", token, {
+            filterGroups: filters ? [{ filters }] : [],
+            properties: ["email"],
+            limit: 1,
+          });
+          return r.body.total || 0;
+        };
+        const eq = (v) => [{ propertyName: "sirdata_tracking_consent", operator: "EQ", value: v }];
+        const [total, granted, denied, pending, exempt] = await Promise.all([
+          count(null),
+          count(eq("granted")),
+          count(eq("denied")),
+          count(eq("pending")),
+          count(eq("exempt_deliverability")),
+        ]);
+        res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+        return res.end(JSON.stringify({
+          total, granted, denied, pending,
+          exempt_deliverability: exempt,
+          unknown: total - granted - denied - pending - exempt,
+        }));
+      } catch (e) {
+        res.writeHead(500, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+        return res.end(JSON.stringify({ error: e.message }));
+      }
+    }
+
     if (url.pathname === "/oauth-callback") {
       const code = url.searchParams.get("code");
       if (!code) {

@@ -17,7 +17,7 @@
       "conditionallyRequiredScopes": []
     },
     "permittedUrls": {
-      "fetch": ["https://api.hubapi.com"],
+      "fetch": ["https://api.hubapi.com", "https://hubspot.sirdata.io/"],
       "iframe": [],
       "img": []
     },

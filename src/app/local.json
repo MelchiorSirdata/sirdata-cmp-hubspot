@@ -1,0 +1,5 @@
+{
+  "proxy": {
+    "https://hubspot.sirdata.io": "http://localhost:3000"
+  }
+}
