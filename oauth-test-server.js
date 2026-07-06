@@ -51,6 +51,7 @@ const PROPERTIES = [
     type: "enumeration",
     fieldType: "select",
     groupName: PROPERTY_GROUP.name,
+    formField: true,
     options: [
       { label: "Consenti", value: "granted" },
       { label: "Refusé", value: "denied" },
@@ -64,6 +65,7 @@ const PROPERTIES = [
     type: "datetime",
     fieldType: "date",
     groupName: PROPERTY_GROUP.name,
+    formField: true,
   },
   {
     name: "sirdata_consent_source",
@@ -71,6 +73,7 @@ const PROPERTIES = [
     type: "string",
     fieldType: "text",
     groupName: PROPERTY_GROUP.name,
+    formField: true,
   },
   {
     name: "sirdata_consent_proof_id",
@@ -78,6 +81,7 @@ const PROPERTIES = [
     type: "string",
     fieldType: "text",
     groupName: PROPERTY_GROUP.name,
+    formField: true,
   },
 ];
 
