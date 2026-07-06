@@ -55,6 +55,7 @@
           fields: [
             { objectTypeId: "0-1", name: "email", value: email },
             { objectTypeId: "0-1", name: "sirdata_tracking_consent", value: consent },
+            { objectTypeId: "0-1", name: "sirdata_consent_timestamp", value: new Date().toISOString().slice(0, 10) },
             { objectTypeId: "0-1", name: "sirdata_consent_source", value: "CMP Sirdata ABconsent (TCF v2.2)" },
             { objectTypeId: "0-1", name: "sirdata_consent_proof_id", value: proofId }
           ],
