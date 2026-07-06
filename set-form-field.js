@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Passe les 4 propriétés Sirdata en formField: true pour qu'elles soient
+ * Passe les propriétés Sirdata en formField: true pour qu'elles soient
  * utilisables dans les formulaires HubSpot.
  * Usage : CLIENT_ID=xxx CLIENT_SECRET=yyy node set-form-field.js
  * (nécessite .tokens.json créé par oauth-test-server.js lors de l'installation)
@@ -9,7 +9,6 @@ const API = "https://api.hubapi.com";
 const { CLIENT_ID, CLIENT_SECRET } = process.env;
 const PROPS = [
   "sirdata_tracking_consent",
-  "sirdata_consent_timestamp",
   "sirdata_consent_source",
   "sirdata_consent_proof_id",
 ];

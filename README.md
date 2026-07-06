@@ -32,4 +32,4 @@ Puis `hs project open` pour voir le projet dans HubSpot. L'app apparaît sous **
 - **Nom** : Sirdata CMP (pas de « Hub »/« HubSpot » dans le nom — exigence Marketplace)
 - **Distribution** : `marketplace` · **Auth** : OAuth
 - **Scopes** (minimaux, spec P0-5) : `crm.objects.contacts.read`, `crm.objects.contacts.write`, `crm.schemas.contacts.write`
-- Les 4 propriétés custom (`sirdata_tracking_consent`, etc.) sont créées par le backend à l'installation via `POST /crm/v3/properties/contacts` — pas dans ce projet.
+- Les 3 propriétés custom (`sirdata_tracking_consent`, `sirdata_consent_source`, `sirdata_consent_proof_id`) sont créées par le backend à l'installation via `POST /crm/v3/properties/contacts` — pas dans ce projet.

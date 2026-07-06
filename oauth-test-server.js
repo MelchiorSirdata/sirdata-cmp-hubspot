@@ -4,9 +4,9 @@
  *
  * Simule le comportement du futur backend Sirdata à l'installation :
  *   1. échange le code OAuth contre des tokens,
- *   2. crée le groupe de propriétés + les 4 propriétés custom de la spec
- *      (sirdata_tracking_consent, sirdata_consent_timestamp,
- *       sirdata_consent_source, sirdata_consent_proof_id),
+ *   2. crée le groupe de propriétés + les 3 propriétés custom de la spec
+ *      (sirdata_tracking_consent, sirdata_consent_source,
+ *       sirdata_consent_proof_id),
  *   3. affiche un rapport.
  *
  * Usage :
@@ -59,14 +59,9 @@ const PROPERTIES = [
       { label: "Exemption délivrabilité", value: "exempt_deliverability" },
     ],
   },
-  {
-    name: "sirdata_consent_timestamp",
-    label: "Horodatage du consentement (Sirdata)",
-    type: "datetime",
-    fieldType: "date",
-    groupName: PROPERTY_GROUP.name,
-    formField: true,
-  },
+  // NB : pas de propriété d'horodatage dédiée — l'heure exacte du consentement
+  // vit dans sirdata_consent_proof_id (timestamp ms) et dans l'historique de
+  // propriété HubSpot (chaque changement est horodaté nativement).
   {
     name: "sirdata_consent_source",
     label: "Source du consentement (Sirdata)",
