@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Site client (démo) — CMP Sirdata (ABconsent) → HubSpot</title>
+
+  <!-- ════════════════════════════════════════════════════════════════
+       1. TAG CMP SIRDATA (ABconsent) — remplacer PARTNER_ID et CONFIG_ID
+          par tes identifiants (compte cmp.sirdata.io)
+       ════════════════════════════════════════════════════════════════ -->
+  <script data-cfasync="false" src="https://cache.consentframework.com/js/pa/PARTNER_ID/c/CONFIG_ID/stub"
+          referrerpolicy="unsafe-url" charset="utf-8" type="text/javascript"></script>
+  <script data-cfasync="false" src="https://choices.consentframework.com/js/pa/PARTNER_ID/c/CONFIG_ID/cmp"
+          referrerpolicy="unsafe-url" charset="utf-8" type="text/javascript" async></script>
+
+  <style>
+    body { font-family: sans-serif; max-width: 720px; margin: 60px auto; line-height: 1.6; }
+    .note { background: #f5f8fa; border-left: 4px solid #00bda5; padding: 12px 16px; }
+    #sd_panel { position: fixed; bottom: 0; left: 0; right: 0; background: #1b2733; color: #fff;
+                padding: 14px; text-align: center; z-index: 2147483000; font-size: 0.95em; }
+    #sd_panel input { padding: 6px; border-radius: 4px; border: 0; margin: 0 8px; }
+  </style>
+</head>
+<body>
+  <h1>🛍️ Boutique Exemple — CMP Sirdata réelle</h1>
+  <p>Cette page charge la <b>vraie CMP Sirdata (ABconsent)</b>. Le connecteur écoute les
+  événements TCF (<code>__tcfapi addEventListener</code>) et pousse le statut vers HubSpot
+  via l'API Forms au moment où l'utilisateur valide ses choix dans le bandeau.</p>
+  <p class="note">Renseigne l'email dans le panneau du bas <b>avant</b> de répondre au bandeau CMP.
+  Tu peux réafficher la CMP à tout moment : <a href="javascript:Sddan.cmp.displayUI()">modifier mes choix</a>.</p>
+
+  <!-- Panneau démo : email + état de la remontée (en prod, l'email vient du clic email / login / préférences) -->
+  <div id="sd_panel">
+    <b>Démo</b> — email du contact HubSpot :
+    <input id="sd_email" type="email" placeholder="votre@email.com" value="test-cmp@sirdata.fr">
+    <span id="sd_status">⏳ En attente du choix dans le bandeau CMP…</span>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════
+       2. CONNECTEUR CMP → HUBSPOT (candidat au futur tag officiel)
+       ════════════════════════════════════════════════════════════════ -->
+  <script>
+  (function () {
+    var PORTAL_ID = "148843251";
+    var FORM_GUID = "6a2f856c-e4f4-4fab-a010-f7e3ea1e86a9"; // « Sirdata - Consentement tracking (technique) »
+    var SUBMIT_URL = "https://api-eu1.hsforms.com/submissions/v3/integration/submit/" + PORTAL_ID + "/" + FORM_GUID;
+    var TRACKING_PURPOSES = [1]; // purposes TCF requis pour le tracking email (démo : stockage/accès — à affiner)
+    var lastSent = null;
+
+    function submitToHubSpot(consent, proofId, cb) {
+      var email = document.getElementById("sd_email").value;
+      if (!email) { cb("⚠️ Renseigne l'email de démo."); return; }
+      var utk = (document.cookie.match(/(?:^|;\s*)hubspotutk=([^;]*)/) || [])[1];
+      fetch(SUBMIT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fields: [
+            { objectTypeId: "0-1", name: "email", value: email },
+            { objectTypeId: "0-1", name: "sirdata_tracking_consent", value: consent },
+            { objectTypeId: "0-1", name: "sirdata_consent_source", value: "CMP Sirdata ABconsent (TCF v2.2)" },
+            { objectTypeId: "0-1", name: "sirdata_consent_proof_id", value: proofId }
+          ],
+          context: { pageUri: location.href, pageName: document.title, hutk: utk }
+        })
+      }).then(function (r) {
+        cb(r.ok ? "✅ « " + consent + " » remonté dans HubSpot pour " + email + " (preuve : " + proofId + ")"
+                : "❌ HTTP " + r.status);
+      }).catch(function (e) { cb("❌ " + e); });
+    }
+
+    function handleTcData(tcData) {
+      // On agit quand l'utilisateur vient de valider (useractioncomplete)
+      // ou quand un consentement existant est rechargé (tcloaded).
+      if (tcData.eventStatus !== "useractioncomplete" && tcData.eventStatus !== "tcloaded") return;
+      var granted = TRACKING_PURPOSES.every(function (p) {
+        return tcData.purpose && tcData.purpose.consents && tcData.purpose.consents[p];
+      });
+      var consent = granted ? "granted" : "denied";
+      if (consent === lastSent) return; // anti-doublon
+      lastSent = consent;
+      var proofId = "tcf_" + (tcData.tcString ? tcData.tcString.slice(0, 24) : "no-tcstring") + "_" + Date.now();
+      var status = document.getElementById("sd_status");
+      status.textContent = "⏳ Choix CMP détecté (" + consent + "), envoi vers HubSpot…";
+      submitToHubSpot(consent, proofId, function (msg) { status.textContent = msg; });
+    }
+
+    function waitForTcfApi() {
+      if (typeof window.__tcfapi === "function") {
+        window.__tcfapi("addEventListener", 2, function (tcData, success) {
+          if (success && tcData) handleTcData(tcData);
+        });
+      } else {
+        setTimeout(waitForTcfApi, 200);
+      }
+    }
+    waitForTcfApi();
+  })();
+  </script>
+</body>
+</html>
