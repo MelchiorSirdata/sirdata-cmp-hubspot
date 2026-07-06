@@ -1,0 +1,28 @@
+{
+  "uid": "sirdata_cmp_email_consent",
+  "type": "app",
+  "config": {
+    "name": "Sirdata CMP",
+    "description": "Sync tracking-consent status from Sirdata CMP to your contacts so email open/click tracking is only applied to contacts who consented, in line with CNIL (France) and Garante (Italy) requirements on email tracking pixels. On install, the app creates dedicated contact properties (consent status, timestamp, source, proof reference) and keeps them updated in near real time from Sirdata's consent records. Optionally, it can sync the native 'Legal basis for processing contact's data' property so open/click tracking is automatically disabled for contacts who refused tracking. Includes a Sirdata-hosted preference page you can link in your emails for one-click opt-out, and ready-to-use lists and workflows to segment your sends.",
+    "distribution": "marketplace",
+    "auth": {
+      "type": "oauth",
+      "redirectUrls": ["http://localhost:3000/oauth-callback"],
+      "requiredScopes": [
+        "crm.objects.contacts.read",
+        "crm.objects.contacts.write",
+        "crm.schemas.contacts.write"
+      ],
+      "optionalScopes": [],
+      "conditionallyRequiredScopes": []
+    },
+    "permittedUrls": {
+      "fetch": ["https://api.hubapi.com"],
+      "iframe": [],
+      "img": []
+    },
+    "support": {
+      "supportEmail": "meb@sirdata.fr"
+    }
+  }
+}
