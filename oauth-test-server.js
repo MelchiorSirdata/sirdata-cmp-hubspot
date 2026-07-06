@@ -164,7 +164,11 @@ http
       try {
         console.log("🔑 Code reçu, échange en cours…");
         const tokens = await exchangeCode(code);
-        console.log("✅ Tokens obtenus (access + refresh). Provisioning…");
+        require("fs").writeFileSync(
+          __dirname + "/.tokens.json",
+          JSON.stringify({ refresh_token: tokens.refresh_token }, null, 2)
+        );
+        console.log("✅ Tokens obtenus. Refresh token sauvé dans .tokens.json (gitignoré). Provisioning…");
         const report = await provision(tokens.access_token);
         report.forEach((l) => console.log("   " + l));
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });

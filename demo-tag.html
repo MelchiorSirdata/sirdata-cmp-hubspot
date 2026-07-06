@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Site client (démo) — tag Sirdata CMP sans backend</title>
+  <style>
+    body { font-family: sans-serif; max-width: 720px; margin: 60px auto; line-height: 1.6; }
+    .note { background: #f5f8fa; border-left: 4px solid #00bda5; padding: 12px 16px; }
+  </style>
+</head>
+<body>
+  <h1>🛍️ Boutique Exemple</h1>
+  <p>Cette page simule le site d'un client HubSpot. Elle contient :</p>
+  <ol>
+    <li>le <b>code de suivi HubSpot</b> du compte (déjà présent chez les clients HubSpot) ;</li>
+    <li>le <b>tag Sirdata CMP</b> (bandeau en bas) — 100 % JS, aucun backend.</li>
+  </ol>
+  <p class="note">Renseigne un email, clique Accepter ou Refuser, puis va voir le contact
+  dans le compte de test HubSpot : les propriétés « Sirdata — Consentement tracking »
+  sont mises à jour automatiquement (compter ~1 min, le temps que l'event soit traité).</p>
+
+  <!-- 1. Code de suivi HubSpot du compte de test Sirdata CMP - Test (148843251, EU1) -->
+  <script type="text/javascript" id="hs-script-loader" async defer
+          src="//js-eu1.hs-scripts.com/148843251.js"></script>
+
+  <!-- 2. Tag Sirdata CMP (démo) : bandeau + remontée du consentement via l'API identify -->
+  <script>
+  (function () {
+    function pushConsent(email, consent, statusEl) {
+      var _hsq = (window._hsq = window._hsq || []);
+      _hsq.push(["identify", {
+        email: email,
+        sirdata_tracking_consent: consent,               // granted / denied
+        sirdata_consent_timestamp: Date.now(),           // datetime (ms epoch)
+        sirdata_consent_source: "demo-banner (tag JS, sans backend)",
+        sirdata_consent_proof_id: "proof_" + ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,
+          function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); })
+      }]);
+      // identify est appliqué lors du prochain événement : on en déclenche un
+      _hsq.push(["trackPageView"]);
+      statusEl.textContent = "✅ Consentement « " + consent + " » envoyé pour " + email +
+        " — vérifie le contact dans HubSpot d'ici ~1 min.";
+    }
+
+    var el = document.createElement("div");
+    el.style.cssText = "position:fixed;bottom:0;left:0;right:0;background:#1b2733;color:#fff;" +
+      "padding:16px;font-family:sans-serif;z-index:99999;text-align:center";
+    el.innerHTML =
+      '<b>Sirdata CMP (démo)</b> — Acceptez-vous le suivi des ouvertures/clics de nos emails ? ' +
+      '<input id="sd_email" type="email" placeholder="votre@email.com" ' +
+      '       style="padding:6px;border-radius:4px;border:0;margin:0 8px"> ' +
+      '<button id="sd_yes" style="padding:6px 14px;margin-right:6px;background:#00bda5;border:0;' +
+      '        border-radius:4px;color:#fff;cursor:pointer">Accepter</button>' +
+      '<button id="sd_no" style="padding:6px 14px;background:#f2545b;border:0;border-radius:4px;' +
+      '        color:#fff;cursor:pointer">Refuser</button>' +
+      '<div id="sd_status" style="margin-top:8px;font-size:0.9em"></div>';
+    document.body.appendChild(el);
+
+    function handle(consent) {
+      var email = document.getElementById("sd_email").value;
+      var status = document.getElementById("sd_status");
+      if (!email) { status.textContent = "⚠️ Renseigne un email pour la démo."; return; }
+      pushConsent(email, consent, status);
+    }
+    document.getElementById("sd_yes").onclick = function () { handle("granted"); };
+    document.getElementById("sd_no").onclick = function () { handle("denied"); };
+  })();
+  </script>
+</body>
+</html>
