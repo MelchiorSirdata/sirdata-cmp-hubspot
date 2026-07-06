@@ -1,0 +1,30 @@
+# Blueprint Render — Sirdata CMP pour HubSpot
+# À placer à la racine du repo déployé (ou pointer Render sur le dossier server/).
+services:
+  - type: web
+    name: sirdata-cmp-hubspot
+    runtime: node
+    region: frankfurt # UE
+    plan: starter
+    rootDir: server
+    buildCommand: npm install --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: CLIENT_ID
+        sync: false # à renseigner dans le dashboard
+      - key: CLIENT_SECRET
+        sync: false
+      - key: BASE_URL
+        value: https://hubspot.sirdata.io
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sirdata-cmp-hubspot-db
+          property: connectionString
+
+databases:
+  - name: sirdata-cmp-hubspot-db
+    region: frankfurt
+    plan: basic-256mb

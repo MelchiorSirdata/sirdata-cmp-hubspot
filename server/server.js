@@ -12,9 +12,9 @@
  * Variables d'environnement :
  *   CLIENT_ID, CLIENT_SECRET   — credentials de l'app HubSpot (onglet Auth)
  *   BASE_URL                   — ex. https://hubspot.sirdata.io
- *   POSTGRESQL_ADDON_URI       — URI Postgres (convention Clever Cloud)
+ *   DATABASE_URL               — URI Postgres (convention Render ; POSTGRESQL_ADDON_URI accepté)
  *   ENCRYPTION_KEY (optionnel) — 32 octets hex : chiffre les tokens au repos
- *   PORT                       — défaut 8080
+ *   PORT                       — injecté par Render (défaut 8080)
  */
 
 const http = require("http");
@@ -26,19 +26,24 @@ const {
   CLIENT_ID,
   CLIENT_SECRET,
   BASE_URL = "https://hubspot.sirdata.io",
-  POSTGRESQL_ADDON_URI,
   ENCRYPTION_KEY,
   PORT = 8080,
 } = process.env;
 
-if (!CLIENT_ID || !CLIENT_SECRET || !POSTGRESQL_ADDON_URI) {
-  console.error("❌ CLIENT_ID, CLIENT_SECRET et POSTGRESQL_ADDON_URI sont requis.");
+const DB_URL = process.env.DATABASE_URL || process.env.POSTGRESQL_ADDON_URI;
+
+if (!CLIENT_ID || !CLIENT_SECRET || !DB_URL) {
+  console.error("❌ CLIENT_ID, CLIENT_SECRET et DATABASE_URL sont requis.");
   process.exit(1);
 }
 
 const API = "https://api.hubapi.com";
 const REDIRECT_URI = `${BASE_URL}/oauth-callback`;
-const pool = new Pool({ connectionString: POSTGRESQL_ADDON_URI });
+const pool = new Pool({
+  connectionString: DB_URL,
+  // Render (et la plupart des Postgres managés) exigent TLS ; on le coupe en local.
+  ssl: /localhost|127\.0\.0\.1/.test(DB_URL) ? false : { rejectUnauthorized: false },
+});
 
 /* ─────────────────────────── Chiffrement au repos ─────────────────────────── */
 
